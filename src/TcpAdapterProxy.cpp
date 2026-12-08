@@ -1214,13 +1214,15 @@ namespace iot {
                     if (is_server_error(
                             tac.wss_response.result_int()
                         )) { // retry these, otherwise fail and close
-                        basic_retry_execute(log, retry_config, [&]() {
+                        basic_retry_execute(
+                            log,
+                            retry_config,
                             std::bind(
                                 &tcp_adapter_proxy::web_socket_close_and_stop,
                                 this,
                                 std::ref(tac)
-                            );
-                        });
+                            )
+                        );
                     } else {
                         web_socket_close_and_stop(tac);
                     }
@@ -1292,13 +1294,15 @@ namespace iot {
                             )
                             % ec.message())
                                .str();
-                    basic_retry_execute(log, retry_config, [&]() {
+                    basic_retry_execute(
+                        log,
+                        retry_config,
                         std::bind(
                             &tcp_adapter_proxy::web_socket_close_and_stop,
                             this,
                             std::ref(tac)
-                        );
-                    });
+                        )
+                    );
                 } else {
                     BOOST_LOG_SEV(log, debug)
                         << "Connected successfully with proxy server";
@@ -1349,14 +1353,16 @@ namespace iot {
                                         )
                                         % ec.message())
                                            .str();
-                                basic_retry_execute(log, retry_config, [&]() {
+                                basic_retry_execute(
+                                    log,
+                                    retry_config,
                                     std::bind(
                                         &tcp_adapter_proxy::
                                             web_socket_close_and_stop,
                                         this,
                                         std::ref(tac)
-                                    );
-                                });
+                                    )
+                                );
                             } else {
                                 BOOST_LOG_SEV(log, debug)
                                     << "Successfully completed SSL handshake "
@@ -1433,13 +1439,15 @@ namespace iot {
                                 )
                                 % tac.adapter_config.proxy_host % ec.message())
                                    .str();
-                        basic_retry_execute(log, retry_config, [&]() {
+                        basic_retry_execute(
+                            log,
+                            retry_config,
                             std::bind(
                                 &tcp_adapter_proxy::web_socket_close_and_stop,
                                 this,
                                 std::ref(tac)
-                            );
-                        });
+                            )
+                        );
                     } else {
                         BOOST_LOG_SEV(log, debug)
                             << "Resolved proxy server IP: "
@@ -1464,13 +1472,15 @@ namespace iot {
                                 % tac.adapter_config.web_proxy_host
                                 % ec.message())
                                    .str();
-                        basic_retry_execute(log, retry_config, [&]() {
+                        basic_retry_execute(
+                            log,
+                            retry_config,
                             std::bind(
                                 &tcp_adapter_proxy::web_socket_close_and_stop,
                                 this,
                                 std::ref(tac)
-                            );
-                        });
+                            )
+                        );
                     } else {
                         BOOST_LOG_SEV(log, debug)
                             << "Resolved Web proxy IP: "
