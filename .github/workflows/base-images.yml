@@ -23,18 +23,25 @@ env:
 
 jobs:
   build-base-docker-image-ubuntu-amd64:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -53,24 +60,31 @@ jobs:
           build-args: |
             OS=ubuntu:22.04
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBUNTU }}:amd64-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBUNTU }}:amd64-latest
           platforms: linux/amd64
   build-base-docker-image-ubuntu-arm64:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -89,24 +103,31 @@ jobs:
           build-args: |
             OS=ubuntu:22.04
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBUNTU }}:arm64-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBUNTU }}:arm64-latest
           platforms: linux/arm64
   build-base-docker-image-ubuntu-armv7:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -125,24 +146,31 @@ jobs:
           build-args: |
             OS=ubuntu:18.04
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBUNTU }}:armv7-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBUNTU }}:armv7-latest
           platforms: linux/arm/v7
   build-base-docker-image-ubi8-amd64:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -159,24 +187,31 @@ jobs:
         with:
           file: .github/docker-images/base-images/ubi8/Dockerfile
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBI8 }}:amd64-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBI8 }}:amd64-latest
           platforms: linux/amd64
   build-base-docker-image-ubi8-arm64:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -193,24 +228,31 @@ jobs:
         with:
           file: .github/docker-images/base-images/ubi8/Dockerfile
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBI8 }}:arm64-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_UBI8 }}:arm64-latest
           platforms: linux/arm64
   build-base-docker-image-amazonlinux-amd64:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -227,24 +269,31 @@ jobs:
         with:
           file: .github/docker-images/base-images/amazonlinux/Dockerfile
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_AMAZONLINUX }}:amd64-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_AMAZONLINUX }}:amd64-latest
           platforms: linux/amd64
   build-base-docker-image-amazonlinux-arm64:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -261,24 +310,31 @@ jobs:
         with:
           file: .github/docker-images/base-images/amazonlinux/Dockerfile
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_AMAZONLINUX }}:arm64-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_AMAZONLINUX }}:arm64-latest
           platforms: linux/arm64
   build-base-docker-image-debian-amd64:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -297,24 +353,31 @@ jobs:
           build-args: |
             OS=debian:latest
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_DEBIAN }}:amd64-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_DEBIAN }}:amd64-latest
           platforms: linux/amd64
   build-base-docker-image-debian-arm64:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -333,24 +396,31 @@ jobs:
           build-args: |
             OS=debian:latest
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_DEBIAN }}:arm64-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_DEBIAN }}:arm64-latest
           platforms: linux/arm64
   build-base-docker-image-fedora-amd64:
+    if:
+      github.repository == 'aws-samples/aws-iot-securetunneling-localproxy' &&
+      github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Configure AWS Credentials
+        if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.ECR_USER_AWS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.ECR_USER_AWS_KEY_SECRET }}
+          role-to-assume:
+            arn:aws:iam::${{ vars.ECR_AWS_ACCOUNT }}:role/${{
+            secrets.ECR_ROLE_NAME }}
+          role-session-name: localproxy-ecr-public-push
           aws-region: us-east-1
       - name: Login to ECR
+        if: github.event_name == 'push'
         run:
           aws ecr-public get-login-password --region us-east-1 | docker login
           --username AWS --password-stdin ${{ env.ECR_ACCOUNT_URL }}
@@ -367,7 +437,7 @@ jobs:
         with:
           file: .github/docker-images/base-images/fedora/Dockerfile
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_FEDORA }}:amd64-${{ github.sha }}
             ${{ env.ECR_ACCOUNT_URL }}/${{ env.ECR_BASE_FEDORA }}:amd64-latest
