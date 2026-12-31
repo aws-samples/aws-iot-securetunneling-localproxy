@@ -704,3 +704,80 @@ TEST_CASE("Test destination mode", "[destination]") {
     ws_server_thread.join();
     tcp_adapter_thread.join();
 }
+
+TEST_CASE(
+    "Test destination mode ignores stream messages before stream start in V1 "
+    "format",
+    "[destination]"
+) {
+    using namespace com::amazonaws::iot::securedtunneling;
+    boost::asio::io_context io_ctx {};
+    tcp::socket destination_socket { io_ctx };
+    tcp::acceptor acceptor { io_ctx,
+                             { boost::asio::ip::make_address(LOCALHOST), 0 } };
+    thread tcp_accept_thread { [&acceptor, &destination_socket]() {
+        acceptor.accept(destination_socket);
+    } };
+
+    ptree settings;
+    apply_test_settings(settings);
+    TestWebsocketServer ws_server(LOCALHOST, settings);
+    tcp::endpoint ws_address { ws_server.get_endpoint() };
+    thread ws_server_thread { [&ws_server]() { ws_server.run(); } };
+
+    LocalproxyConfig adapter_cfg;
+    apply_test_config(adapter_cfg, ws_address);
+    adapter_cfg.mode = proxy_mode::DESTINATION;
+    adapter_cfg.bind_address = LOCALHOST;
+    adapter_cfg.access_token = "foobar_dest_token";
+    adapter_cfg.is_v1_message_format = true;
+    const std::string service_id = "ssh1";
+    adapter_cfg.serviceId_to_endpoint_map[service_id]
+        = (boost::format("%1%:%2%") % LOCALHOST
+           % acceptor.local_endpoint().port())
+              .str();
+
+    tcp_adapter_proxy proxy { settings, adapter_cfg };
+    thread tcp_adapter_thread { [&proxy]() { proxy.run_proxy(); } };
+
+    // Give the test server time to start reading before it is asked to write
+    ws_server.wait_for_handshake();
+    this_thread::sleep_for(chrono::milliseconds(IO_PAUSE_MS));
+
+    message service_ids_message {};
+    service_ids_message.set_type(Message_Type_SERVICE_IDS);
+    service_ids_message.add_availableserviceids(service_id);
+    ws_server.deliver_message(service_ids_message);
+    this_thread::sleep_for(chrono::milliseconds(IO_PAUSE_MS));
+
+    // V1 messages carry no service id. No stream is active yet, so the local
+    // proxy must drop these and keep waiting for the stream start.
+    message stream_message {};
+    stream_message.set_streamid(1);
+    for (auto type : { Message_Type_STREAM_RESET, Message_Type_DATA }) {
+        stream_message.set_type(type);
+        ws_server.deliver_message(stream_message);
+        this_thread::sleep_for(chrono::milliseconds(IO_PAUSE_MS));
+    }
+
+    stream_message.set_type(Message_Type_STREAM_START);
+    ws_server.deliver_message(stream_message);
+    tcp_accept_thread.join();
+    this_thread::sleep_for(chrono::milliseconds(IO_PAUSE_MS));
+
+    // The test server echoes data back, so this covers both directions
+    const string test_string = "test message";
+    destination_socket.send(boost::asio::buffer(test_string));
+    string echoed(test_string.size(), '\0');
+    boost::asio::read(
+        destination_socket, boost::asio::buffer(&echoed[0], echoed.size())
+    );
+    CHECK(echoed == test_string);
+
+    ws_server.close_client(
+        "test_closure", boost::beast::websocket::internal_error
+    );
+
+    ws_server_thread.join();
+    tcp_adapter_thread.join();
+}
