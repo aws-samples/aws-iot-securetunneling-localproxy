@@ -3573,8 +3573,9 @@ namespace iot {
                     service_id
                         = tac.adapter_config.serviceId_to_endpoint_map.cbegin()
                               ->first;
-                } else if (tac.serviceId_to_streamId_map.find(service_id)
-                           == tac.serviceId_to_streamId_map.end()) {
+                }
+                if (tac.serviceId_to_streamId_map.find(service_id)
+                    == tac.serviceId_to_streamId_map.end()) {
                     BOOST_LOG_SEV(log, warning)
                         << "No stream found for service id: " << service_id
                         << ". Ignore stream id: " << message.streamid();
