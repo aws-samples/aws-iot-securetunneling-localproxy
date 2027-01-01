@@ -573,6 +573,93 @@ TEST_CASE("Test source mode with client token", "[source]") {
     tcp_adapter_thread.join();
 }
 
+TEST_CASE(
+    "Test destination mode serves the next stream after a local close in V1 "
+    "format",
+    "[destination]"
+) {
+    using namespace com::amazonaws::iot::securedtunneling;
+    boost::asio::io_context io_ctx {};
+    tcp::acceptor acceptor { io_ctx,
+                             { boost::asio::ip::make_address(LOCALHOST), 0 } };
+
+    ptree settings;
+    apply_test_settings(settings);
+    TestWebsocketServer ws_server(LOCALHOST, settings);
+    tcp::endpoint ws_address { ws_server.get_endpoint() };
+    thread ws_server_thread { [&ws_server]() { ws_server.run(); } };
+
+    LocalproxyConfig adapter_cfg;
+    apply_test_config(adapter_cfg, ws_address);
+    adapter_cfg.mode = proxy_mode::DESTINATION;
+    adapter_cfg.bind_address = LOCALHOST;
+    adapter_cfg.access_token = "foobar_dest_token";
+    adapter_cfg.is_v1_message_format = true;
+    const std::string service_id = "ssh1";
+    adapter_cfg.serviceId_to_endpoint_map[service_id]
+        = (boost::format("%1%:%2%") % LOCALHOST
+           % acceptor.local_endpoint().port())
+              .str();
+
+    tcp_adapter_proxy proxy { settings, adapter_cfg };
+    thread tcp_adapter_thread { [&proxy]() { proxy.run_proxy(); } };
+
+    // Give the test server time to start reading before it is asked to write
+    ws_server.wait_for_handshake();
+    this_thread::sleep_for(chrono::milliseconds(IO_PAUSE_MS));
+
+    message service_ids_message {};
+    service_ids_message.set_type(Message_Type_SERVICE_IDS);
+    service_ids_message.add_availableserviceids(service_id);
+    ws_server.deliver_message(service_ids_message);
+    this_thread::sleep_for(chrono::milliseconds(IO_PAUSE_MS));
+
+    for (int stream_id : { 1, 2 }) {
+        // V1 messages carry neither a service id nor a connection id
+        message stream_start_message {};
+        stream_start_message.set_type(Message_Type_STREAM_START);
+        stream_start_message.set_streamid(stream_id);
+        ws_server.deliver_message(stream_start_message);
+
+        // Wait with a limit: a proxy that stopped reading never connects
+        tcp::socket destination_socket { io_ctx };
+        bool accepted = false;
+        acceptor.async_accept(
+            destination_socket,
+            [&accepted](const boost::system::error_code &ec) { accepted = !ec; }
+        );
+        io_ctx.restart();
+        io_ctx.run_for(chrono::seconds(5));
+        REQUIRE(accepted);
+        this_thread::sleep_for(chrono::milliseconds(IO_PAUSE_MS));
+
+        // The test server echoes data back, so this covers both directions
+        const string test_string = "test message";
+        destination_socket.send(boost::asio::buffer(test_string));
+        string echoed(test_string.size(), '\0');
+        boost::asio::read(
+            destination_socket, boost::asio::buffer(&echoed[0], echoed.size())
+        );
+        CHECK(echoed == test_string);
+
+        // The destination app closes first, so the local proxy resets the
+        // stream and must then wait for the next stream start
+        ws_server.expect_next_message([stream_id](const message &msg) {
+            return msg.type() == Message_Type_STREAM_RESET
+                && msg.streamid() == stream_id;
+        });
+        destination_socket.close();
+        this_thread::sleep_for(chrono::milliseconds(IO_PAUSE_MS));
+    }
+
+    ws_server.close_client(
+        "test_closure", boost::beast::websocket::internal_error
+    );
+
+    ws_server_thread.join();
+    tcp_adapter_thread.join();
+}
+
 TEST_CASE("Test destination mode", "[destination]") {
     using namespace com::amazonaws::iot::securedtunneling;
     /**

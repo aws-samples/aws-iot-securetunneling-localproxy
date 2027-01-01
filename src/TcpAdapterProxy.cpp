@@ -346,6 +346,14 @@ namespace iot {
                 }
 
             } else if (tac.adapter_config.mode == proxy_mode::DESTINATION) {
+                // Messages sent in v1 message format have an empty service id.
+                // Use the one service id stored in memory.
+                if (tac.adapter_config.is_v1_message_format
+                    && service_id.empty()) {
+                    service_id
+                        = tac.adapter_config.serviceId_to_endpoint_map.cbegin()
+                              ->first;
+                }
                 if (tac.serviceId_to_tcp_client_map.find(service_id)
                     == tac.serviceId_to_tcp_client_map.end()) {
                     BOOST_LOG_SEV(log, debug)
